@@ -28,7 +28,7 @@ You are looking at the **`adaptive-control-software` branch**. The project so fa
 |---|---|
 | **Robot hardware** | Raspberry Pi 5 · 9 LX-16A bus servos (hip + knee on each of 4 legs, plus a head servo) · Hiwonder USB HID servo controller · MPU6050 (GY-521) IMU · HC-SR04 ultrasonic sensor |
 | **Physically tested so far** (on `main`) | Pi-to-servo control over USB HID, measured servo movement tests, servo ID setup |
-| **This branch** | Python 3.11+, standard library only (MuJoCo optional) · 285 automated tests · full control loop validated on simulated sensor input |
+| **This branch** | Python 3.11+, standard library only (MuJoCo optional) · 290 automated tests · full control loop validated on simulated sensor input |
 | **Not yet done** | Running this branch's adaptive control on the physical robot |
 
 ## Run it (no hardware needed)
@@ -49,7 +49,7 @@ Then, in the activated environment:
 
 ```bash
 pip install -r requirements.txt     # only pytest; the robot code needs no extra packages
-python -m pytest                    # 285 tests (31 need MuJoCo, see below)
+python -m pytest                    # 290 tests (36 need MuJoCo, see below)
 python tools/run_control_validation.py
 ```
 
@@ -119,7 +119,7 @@ servo bus. None of this branch's code has been run on the physical robot.
   changes, all rate-limited
 - **Closed-loop control flow:** wires everything together, with emergency-stop triggers
 - **Simulation-based validation:** `tools/run_control_validation.py`
-- **Automated tests:** 285 tests, no hardware needed
+- **Automated tests:** 290 tests, no hardware needed
 
 ### Hardware-facing code in this branch; physical validation pending
 
@@ -200,6 +200,7 @@ adds no hardware results and claims none.
 | `robodog/mujoco_sim/backends.py`, `runner.py` | Simulated IMU, sonar and LX-16A servo port, so the unchanged control loop drives the MuJoCo model |
 | `robodog/mujoco_sim/terrain.py` | Test terrains for the MuJoCo model: flat, side slope, ramp, bumps, wall (placeholder sizes) |
 | `robodog/mujoco_sim/compare.py`, `scripts/compare_fixed_vs_adaptive.py` | Fixed vs adaptive gait on each terrain: results table and tilt plot |
+| `robodog/mujoco_sim/record.py`, `scripts/record_gif.py`, `scripts/view_live.py` | GIF recorder and real-time interactive viewer for the simulation |
 | `config/robot.toml` | Every tunable value (no magic numbers in code) |
 
 Hardware access sits behind small backend interfaces (`read_raw()`, `measure_echo_s()`,
@@ -322,6 +323,20 @@ Two findings from these runs:
   1.0 s cycle at full stride, also tips it over sideways.
 - On an 8 deg ramp the robot stalls about 13 cm up the incline, so the ramp terrain uses
   5 deg.
+
+### Watching the simulation
+
+Renders of the placeholder MuJoCo model driven by the unchanged control loop (adaptive
+gait, 5 s each). These are simulations, not footage of the robot.
+
+| Flat | Side slope 5 deg |
+|---|---|
+| ![Simulated trot on flat ground](docs/sim/flat.gif) | ![Simulated trot on a 5 deg side slope](docs/sim/side_slope.gif) |
+
+```bash
+python scripts/record_gif.py --terrain ramp      # writes docs/sim/ramp.gif
+python scripts/view_live.py --terrain bumps      # interactive window, real-time pace
+```
 
 ### Fixed vs adaptive gait (simulation only)
 
