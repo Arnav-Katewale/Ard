@@ -1,5 +1,7 @@
 # RoboDog: adaptive-control software
 
+[![tests](https://github.com/Arnav-Katewale/Ard/actions/workflows/tests.yml/badge.svg?branch=adaptive-control-software)](https://github.com/Arnav-Katewale/Ard/actions/workflows/tests.yml)
+
 A student engineering project by Arnav Katewale: a low-cost quadruped robot dog,
 controlled by a Raspberry Pi 5, that is designed to notice when its own walking becomes
 unstable and adjust how it walks in response.
@@ -119,7 +121,11 @@ servo bus. None of this branch's code has been run on the physical robot.
   changes, all rate-limited
 - **Closed-loop control flow:** wires everything together, with emergency-stop triggers
 - **Simulation-based validation:** `tools/run_control_validation.py`
-- **Automated tests:** 290 tests, no hardware needed
+- **Automated tests:** 290 tests, no hardware needed. GitHub Actions
+  ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)) runs them on every push:
+  the core tests on Python 3.11 and 3.12 without MuJoCo, then the full suite with
+  MuJoCo plus a short run of the simulation scripts. CI tests software and
+  simulation only, not the physical robot.
 
 ### Hardware-facing code in this branch; physical validation pending
 
