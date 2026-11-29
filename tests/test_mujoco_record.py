@@ -1,9 +1,10 @@
 """Off-screen recording of the simulated robot (pip install -r requirements-sim.txt)."""
 
-import numpy as np
 import pytest
 
 mujoco = pytest.importorskip("mujoco")
+
+import numpy as np  # noqa: E402  (installed with mujoco)
 
 from robodog.config import load_config  # noqa: E402
 from robodog.mujoco_sim.record import record_frames, save_gif  # noqa: E402
