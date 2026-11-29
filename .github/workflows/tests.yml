@@ -1,5 +1,7 @@
 # Runs the test suite on every push and pull request.
 # core: the Pi code with only requirements.txt; the MuJoCo tests skip themselves.
+# sim:  the full suite with MuJoCo, rendering off-screen in software (OSMesa,
+#       no display or GPU), then a short run of the simulation scripts.
 name: tests
 
 on:
@@ -20,3 +22,21 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
+
+  sim:
+    runs-on: ubuntu-latest
+    env:
+      MUJOCO_GL: osmesa
+      PYOPENGL_PLATFORM: osmesa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y libosmesa6
+      - run: pip install -r requirements.txt -r requirements-sim.txt
+      - run: python -m pytest -q
+      - name: Simulation smoke run
+        run: |
+          python scripts/compare_fixed_vs_adaptive.py --seconds 2 --out "$RUNNER_TEMP/sim"
+          python scripts/record_gif.py --terrain bumps --seconds 1 --out "$RUNNER_TEMP/sim"
