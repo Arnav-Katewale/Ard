@@ -15,6 +15,9 @@ level considered "just acceptable", so every term is dimensionless and
     marginal_score <= score < unstable_score  MARGINAL
     score >= unstable_score           UNSTABLE
 
+`contributions` holds each term weight_i * metric_i / reference_i, so they add
+up to the score and show which metric is driving it.
+
 The reference values are placeholders until measured walking data exists;
 the structure lets them be tuned from data instead of guessed in code.
 """
@@ -24,7 +27,7 @@ from __future__ import annotations
 import math
 import statistics
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 from robodog.config import check
@@ -71,6 +74,8 @@ class StabilityMetrics:
     score: float
     level: StabilityLevel
     sample_count: int
+    # Each metric's share of the score (weight * metric / reference); they sum to it.
+    contributions: dict[str, float] = field(default_factory=dict)
 
 
 def _rms(values) -> float:
@@ -101,7 +106,8 @@ class StabilityMonitor:
         n = len(w)
         if n < self.config.min_samples:
             nan = math.nan
-            return StabilityMetrics(nan, nan, nan, nan, nan, nan, StabilityLevel.UNKNOWN, n)
+            return StabilityMetrics(nan, nan, nan, nan, nan, nan, StabilityLevel.UNKNOWN, n,
+                                    contributions={k: nan for k in METRICS})
 
         values = {
             "rms_pitch": _rms(r.pitch_deg for r in w),
@@ -111,11 +117,15 @@ class StabilityMonitor:
             + statistics.pvariance([r.gyro_y for r in w]),
             "accel_variance": statistics.pvariance([math.hypot(r.accel_x, r.accel_y, r.accel_z) for r in w]),
         }
-        score = sum(self.config.weights[k] * values[k] / self.config.references[k] for k in METRICS)
+        contributions = {
+            k: self.config.weights[k] * values[k] / self.config.references[k] for k in METRICS
+        }
+        score = sum(contributions.values())
         if score >= self.config.unstable_score:
             level = StabilityLevel.UNSTABLE
         elif score >= self.config.marginal_score:
             level = StabilityLevel.MARGINAL
         else:
             level = StabilityLevel.STABLE
-        return StabilityMetrics(**values, score=score, level=level, sample_count=n)
+        return StabilityMetrics(**values, score=score, level=level, sample_count=n,
+                                contributions=contributions)

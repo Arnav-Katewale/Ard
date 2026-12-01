@@ -98,3 +98,32 @@ def test_weights_must_sum_to_one():
 
 def test_repository_config_builds():
     build(StabilityConfig, section(load_config(), "stability"), "stability")
+
+
+def test_contributions_by_hand():
+    # pitch +-3, roll +-4, no rocking or vibration:
+    #   rms_pitch 0.2*3/5 = 0.12, rms_roll 0.2*4/5 = 0.16, peak_tilt 0.2*4/12 = 0.0667
+    m = StabilityMonitor(CONFIG)
+    feed(m, [(3.0, -4.0), (-3.0, 4.0)] * 10)
+    c = m.metrics().contributions
+    assert c["rms_pitch"] == pytest.approx(0.12)
+    assert c["rms_roll"] == pytest.approx(0.16)
+    assert c["peak_tilt"] == pytest.approx(0.2 * 4 / 12)
+    assert c["gyro_variance"] == pytest.approx(0.0)
+    assert c["accel_variance"] == pytest.approx(0.0)
+
+
+def test_contributions_sum_to_the_score():
+    m = StabilityMonitor(CONFIG)
+    feed(m, sway(6.0, 3.0), gyro_x=5.0)
+    metrics = m.metrics()
+    assert set(metrics.contributions) == set(METRICS)
+    assert sum(metrics.contributions.values()) == pytest.approx(metrics.score)
+
+
+def test_contributions_unknown_while_warming_up():
+    m = StabilityMonitor(CONFIG)
+    feed(m, [(0, 0)] * 3)
+    c = m.metrics().contributions
+    assert set(c) == set(METRICS)
+    assert all(math.isnan(v) for v in c.values())
