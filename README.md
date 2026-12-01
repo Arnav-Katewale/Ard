@@ -30,7 +30,7 @@ You are looking at the **`adaptive-control-software` branch**. The project so fa
 |---|---|
 | **Robot hardware** | Raspberry Pi 5 · 9 LX-16A bus servos (hip + knee on each of 4 legs, plus a head servo) · Hiwonder USB HID servo controller · MPU6050 (GY-521) IMU · HC-SR04 ultrasonic sensor |
 | **Physically tested so far** (on `main`) | Pi-to-servo control over USB HID, measured servo movement tests, servo ID setup |
-| **This branch** | Python 3.11+, standard library only (MuJoCo optional) · 290 automated tests · full control loop validated on simulated sensor input |
+| **This branch** | Python 3.11+, standard library only (MuJoCo optional) · 290 automated tests · full control loop validated on simulated sensor input · the same loop walking a MuJoCo physics model (simulation only) |
 | **Not yet done** | Running this branch's adaptive control on the physical robot |
 
 ## Run it (no hardware needed)
@@ -121,6 +121,8 @@ servo bus. None of this branch's code has been run on the physical robot.
   changes, all rate-limited
 - **Closed-loop control flow:** wires everything together, with emergency-stop triggers
 - **Simulation-based validation:** `tools/run_control_validation.py`
+- **MuJoCo physics simulation:** the unchanged control loop walking a placeholder model
+  on five test terrains, with a fixed vs adaptive comparison (simulation only)
 - **Automated tests:** 290 tests, no hardware needed. GitHub Actions
   ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)) runs them on every push:
   the core tests on Python 3.11 and 3.12 without MuJoCo, then the full suite with
@@ -164,7 +166,8 @@ adds no hardware results and claims none.
 3. **Geometry:** measure the real leg dimensions and joint limits, and check the
    kinematics on the robot with it lifted.
 4. **Baseline walking:** open-loop trot with logged stability metrics.
-5. **The core experiment:** add gyro filtering, then compare fixed and adaptive gait on
+5. **The core experiment:** tune the gyro + accelerometer filter on real walking data,
+   then compare fixed and adaptive gait on
    the same tests and see whether adaptive control measurably reduces tilt.
 
 ## How it works
@@ -202,7 +205,7 @@ adds no hardware results and claims none.
 | `robodog/control/control_loop.py` | One closed-loop step plus emergency-stop triggers |
 | `robodog/robot.py` | Builds the loop from config with any set of backends (simulated or hardware) |
 | `robodog/simulation.py` | Simulated sensor input and a toy body model for software validation |
-| `robodog/mujoco_sim/model.py` | MuJoCo physics model of the robot, generated from the config (work in progress) |
+| `robodog/mujoco_sim/model.py` | MuJoCo physics model of the robot, generated from the config (placeholder masses, stiffness and friction) |
 | `robodog/mujoco_sim/backends.py`, `runner.py` | Simulated IMU, sonar and LX-16A servo port, so the unchanged control loop drives the MuJoCo model |
 | `robodog/mujoco_sim/terrain.py` | Test terrains for the MuJoCo model: flat, side slope, ramp, bumps, wall (placeholder sizes) |
 | `robodog/mujoco_sim/compare.py`, `scripts/compare_fixed_vs_adaptive.py` | Fixed vs adaptive gait on each terrain: results table and tilt plot |
@@ -279,6 +282,17 @@ flicker. The sensor reports only one distance, so no obstacle shape is inferred.
 
 ## What the simulation shows, and what it does not
 
+This branch has two simulations, and neither is the robot:
+
+1. **Validation runner** (`tools/run_control_validation.py`): simulated sensors and a toy
+   body model. It checks that the control code does what it was designed to do.
+2. **MuJoCo physics model** (`robodog/mujoco_sim/`, next section): a physics simulation
+   of a placeholder robot that the unchanged control loop walks on test terrains. It
+   shows how the control ideas behave on a body with mass, contacts and torque-limited
+   servos.
+
+### Validation runner
+
 The validation runner uses **simulated sensor input**: a seeded IMU with bias, noise and
 mounting error; scripted roll and pitch disturbances; a scripted obstacle approach; and a
 simulated LX-16A bus that decodes the same servo-level protocol bytes. It shows that the
@@ -287,15 +301,32 @@ the disturbance, obstacle states progress with hysteresis, gait changes are smoo
 joint commands pass through the safety layer.
 
 The body's response comes from a **deliberately simple toy model**, not robot physics,
-and placeholder leg dimensions. The run therefore says nothing about whether
-adaptive control improves stability on the real robot. Only hardware experiments
-comparing fixed and adaptive gait can answer that.
+and placeholder leg dimensions.
+
+### What neither simulation can show
+
+- Whether adaptive control improves stability **on the real robot**. Only hardware
+  experiments comparing fixed and adaptive gait can answer that.
+- Real sensor behaviour: MPU6050 noise and vibration, HC-SR04 echoes off real surfaces.
+- Real servo behaviour: LX-16A stiffness, backlash, deadband and timing on the bus.
+- Timing on the Raspberry Pi 5.
 
 ## Physics simulation (MuJoCo), not hardware
 
-For the MuJoCo physics model (work in progress), `pip install -r requirements-sim.txt`;
-its tests are skipped when MuJoCo is not installed. Its masses, servo stiffness and
-friction are placeholders until the robot is weighed and measured.
+Everything in this section is a simulation of a placeholder model, not a measurement
+of the robot. Its masses, servo stiffness and friction are placeholders until the robot
+is weighed and measured.
+
+```bash
+pip install -r requirements-sim.txt               # mujoco, matplotlib, imageio
+python -m pytest                                  # includes the 36 MuJoCo tests
+python scripts/compare_fixed_vs_adaptive.py       # results table + docs/sim/fixed_vs_adaptive.png
+python scripts/record_gif.py --terrain ramp       # writes docs/sim/ramp.gif
+python scripts/view_live.py --terrain bumps       # interactive window, real-time pace
+```
+
+Without MuJoCo installed, the MuJoCo tests are skipped and the rest of the code is
+unaffected; the Pi never needs it.
 
 In the MuJoCo model the unchanged control loop trots the robot for 5 s without an
 emergency stop: worst body tilt about 7 deg, tilt estimate within about 4 deg of the
@@ -326,11 +357,6 @@ gait, 5 s each). These are simulations, not footage of the robot.
 | Flat | Side slope 5 deg |
 |---|---|
 | ![Simulated trot on flat ground](docs/sim/flat.gif) | ![Simulated trot on a 5 deg side slope](docs/sim/side_slope.gif) |
-
-```bash
-python scripts/record_gif.py --terrain ramp      # writes docs/sim/ramp.gif
-python scripts/view_live.py --terrain bumps      # interactive window, real-time pace
-```
 
 ### Fixed vs adaptive gait (simulation only)
 
@@ -394,4 +420,5 @@ Mechanical reference files:
   it cannot climb an 8 deg ramp. Both are simulation findings with placeholder physics.
 - The control loop is single-threaded. Its timing and jitter on the Pi 5 have not been
   measured, and no real-time guarantees are claimed.
-- The simulation is a toy model used to exercise code paths, not to predict performance.
+- Neither simulation predicts the real robot's performance: the validation runner uses a
+  toy body model to exercise code paths, and the MuJoCo model's physics are placeholders.
