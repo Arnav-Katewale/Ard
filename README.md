@@ -30,7 +30,7 @@ You are looking at the **`adaptive-control-software` branch**. The project so fa
 |---|---|
 | **Robot hardware** | Raspberry Pi 5 · 9 LX-16A bus servos (hip + knee on each of 4 legs, plus a head servo) · Hiwonder USB HID servo controller · MPU6050 (GY-521) IMU · HC-SR04 ultrasonic sensor |
 | **Physically tested so far** (on `main`) | Pi-to-servo control over USB HID, measured servo movement tests, servo ID setup |
-| **This branch** | Python 3.11+, standard library only (MuJoCo optional) · 290 automated tests · full control loop validated on simulated sensor input · the same loop walking a MuJoCo physics model (simulation only) |
+| **This branch** | Python 3.11+, standard library only (MuJoCo optional) · 295 automated tests · full control loop validated on simulated sensor input · the same loop walking a MuJoCo physics model (simulation only) |
 | **Not yet done** | Running this branch's adaptive control on the physical robot |
 
 ## Run it (no hardware needed)
@@ -51,7 +51,7 @@ Then, in the activated environment:
 
 ```bash
 pip install -r requirements.txt     # only pytest; the robot code needs no extra packages
-python -m pytest                    # 290 tests (36 need MuJoCo, see below)
+python -m pytest                    # 295 tests (38 need MuJoCo, see below)
 python tools/run_control_validation.py
 ```
 
@@ -123,7 +123,7 @@ servo bus. None of this branch's code has been run on the physical robot.
 - **Simulation-based validation:** `tools/run_control_validation.py`
 - **MuJoCo physics simulation:** the unchanged control loop walking a placeholder model
   on five test terrains, with a fixed vs adaptive comparison (simulation only)
-- **Automated tests:** 290 tests, no hardware needed. GitHub Actions
+- **Automated tests:** 295 tests, no hardware needed. GitHub Actions
   ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)) runs them on every push:
   the core tests on Python 3.11 and 3.12 without MuJoCo, then the full suite with
   MuJoCo plus a short run of the simulation scripts. CI tests software and
@@ -210,6 +210,7 @@ adds no hardware results and claims none.
 | `robodog/mujoco_sim/terrain.py` | Test terrains for the MuJoCo model: flat, side slope, ramp, bumps, wall (placeholder sizes) |
 | `robodog/mujoco_sim/compare.py`, `scripts/compare_fixed_vs_adaptive.py` | Fixed vs adaptive gait on each terrain: results table and tilt plot |
 | `robodog/mujoco_sim/record.py`, `scripts/record_gif.py`, `scripts/view_live.py` | GIF recorder and real-time interactive viewer for the simulation |
+| `robodog/mujoco_sim/stability_breakdown.py`, `scripts/stability_breakdown.py` | Which stability metric drives the score on each terrain |
 | `config/robot.toml` | Every tunable value (no magic numbers in code) |
 
 Hardware access sits behind small backend interfaces (`read_raw()`, `measure_echo_s()`,
@@ -319,7 +320,7 @@ is weighed and measured.
 
 ```bash
 pip install -r requirements-sim.txt               # mujoco, matplotlib, imageio
-python -m pytest                                  # includes the 36 MuJoCo tests
+python -m pytest                                  # includes the 38 MuJoCo tests
 python scripts/compare_fixed_vs_adaptive.py       # results table + docs/sim/fixed_vs_adaptive.png
 python scripts/record_gif.py --terrain ramp       # writes docs/sim/ramp.gif
 python scripts/view_live.py --terrain bumps       # interactive window, real-time pace
@@ -386,6 +387,27 @@ What this shows, in this model only:
   the peak tilt on flat, slope and ramp. On bumps it makes no clear difference.
 - The physics are placeholders and the stride reduction comes from placeholder
   stability references, so none of this predicts the real robot.
+
+### What drives the stability score (simulation only)
+
+The stability score is the sum of five terms, one per metric (weight × metric ÷
+reference). `python scripts/stability_breakdown.py` walks each terrain for 8 s with
+the config as it is and averages each term over the walk:
+
+| Terrain | RMS pitch | RMS roll | Peak tilt | Gyro variance | Accel variance | Score | Time UNSTABLE |
+|---|---|---|---|---|---|---|---|
+| Flat | 0.07 | 0.14 | 0.11 | 1.60 | 0.23 | 2.14 | 100% |
+| Side slope 5 deg | 0.09 | 0.29 | 0.22 | 2.90 | 0.30 | 3.80 | 100% |
+| Ramp 5 deg | 0.09 | 0.27 | 0.18 | 2.78 | 0.26 | 3.57 | 100% |
+| Bumps 8 mm | 0.08 | 0.28 | 0.23 | 3.03 | 0.24 | 3.86 | 100% |
+
+UNSTABLE starts at a score of 1.0. In this model the gyro variance term (how fast the
+body rocks) is about three quarters of the score on every terrain, which is why the
+monitor reports UNSTABLE the whole time and the adaptive gait walks at half stride.
+Without it the other four terms add up to 0.5 to 0.9, in the MARGINAL band.
+The 400 (deg/s)² gyro reference is a placeholder. Its real value has to come from
+walking data on the robot, and in this model the half stride it triggers is what stops
+the trot from tipping over, so it is left unchanged.
 
 ## Hardware notes
 
