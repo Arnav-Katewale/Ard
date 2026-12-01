@@ -291,19 +291,7 @@ and placeholder leg dimensions. The run therefore says nothing about whether
 adaptive control improves stability on the real robot. Only hardware experiments
 comparing fixed and adaptive gait can answer that.
 
-## Hardware notes
-
-| Component | Details |
-|---|---|
-| Raspberry Pi 5 | Main computer |
-| LX-16A bus servos ×9 | Hip + knee on each leg (IDs FL 1/2, FR 3/4, RL 5/6, RR 7/8), head 9 |
-| Hiwonder bus servo controller | USB HID device used on the robot; driver and tests on `main` |
-| Hiwonder BusLinker | USB-serial adapter, used for servo ID setup |
-| MPU6050 (GY-521) | I²C on GPIO2/3, 3.3 V; driver for this branch not yet written |
-| HC-SR04 | Trig on GPIO23; Echo on GPIO24 through a 1 kΩ / 2 kΩ divider (5 V → 3.3 V) |
-| Power | 2S LiPo for the servos; a 5 V UBEC for the Pi (see the power plan on `main`) |
-
-Full wiring, Pi pin map and parts list: [`docs/wiring-map.html` on `main`](https://github.com/Arnav-Katewale/robot-dog/blob/main/docs/wiring-map.html).
+## Physics simulation (MuJoCo), not hardware
 
 For the MuJoCo physics model (work in progress), `pip install -r requirements-sim.txt`;
 its tests are skipped when MuJoCo is not installed. Its masses, servo stiffness and
@@ -372,6 +360,20 @@ What this shows, in this model only:
   the peak tilt on flat, slope and ramp. On bumps it makes no clear difference.
 - The physics are placeholders and the stride reduction comes from placeholder
   stability references, so none of this predicts the real robot.
+
+## Hardware notes
+
+| Component | Details |
+|---|---|
+| Raspberry Pi 5 | Main computer |
+| LX-16A bus servos ×9 | Hip + knee on each leg (IDs FL 1/2, FR 3/4, RL 5/6, RR 7/8), head 9 |
+| Hiwonder bus servo controller | USB HID device used on the robot; driver and tests on `main` |
+| Hiwonder BusLinker | USB-serial adapter, used for servo ID setup |
+| MPU6050 (GY-521) | I²C on GPIO2/3, 3.3 V; driver for this branch not yet written |
+| HC-SR04 | Trig on GPIO23; Echo on GPIO24 through a 1 kΩ / 2 kΩ divider (5 V → 3.3 V) |
+| Power | 2S LiPo for the servos; a 5 V UBEC for the Pi (see the power plan on `main`) |
+
+Full wiring, Pi pin map and parts list: [`docs/wiring-map.html` on `main`](https://github.com/Arnav-Katewale/robot-dog/blob/main/docs/wiring-map.html).
 
 On the Raspberry Pi, `pip install -r requirements-pi.txt` installs this branch's
 hardware libraries (pyserial, lgpio, smbus2).
