@@ -12,11 +12,11 @@ unstable and adjust how it walks in response.
 
 You are looking at the **`adaptive-control-software` branch**. The project so far:
 
-1. **Existing RoboDog hardware work** ([`main` branch](https://github.com/Arnav-Katewale/robot-dog/tree/main)).
+1. **Existing RoboDog hardware work** ([`main` branch](https://github.com/Arnav-Katewale/Ard/tree/main)).
    The Raspberry Pi 5 and the servo system were brought up and physically tested:
    servos driven from the Pi through a USB HID servo controller, measured movement
    tests, servo ID work, wiring documentation and hardware troubleshooting, all recorded
-   in the [DEVLOG](https://github.com/Arnav-Katewale/robot-dog/blob/main/DEVLOG.md).
+   in the [DEVLOG](https://github.com/Arnav-Katewale/Ard/blob/main/DEVLOG.md).
 2. **This branch: the next step.** Control software that uses the IMU and the
    ultrasonic sensor to adjust the gait while walking: calibration, stability
    measurement, PID tilt correction, obstacle response and adaptive gait. It is
@@ -421,7 +421,7 @@ the trot from tipping over, so it is left unchanged.
 | HC-SR04 | Trig on GPIO23; Echo on GPIO24 through a 1 kΩ / 2 kΩ divider (5 V → 3.3 V) |
 | Power | 2S LiPo for the servos; a 5 V UBEC for the Pi (see the power plan on `main`) |
 
-Full wiring, Pi pin map and parts list: [`docs/wiring-map.html` on `main`](https://github.com/Arnav-Katewale/robot-dog/blob/main/docs/wiring-map.html).
+Full wiring, Pi pin map and parts list: [`docs/wiring-map.html` on `main`](https://github.com/Arnav-Katewale/Ard/blob/main/docs/wiring-map.html).
 
 On the Raspberry Pi, `pip install -r requirements-pi.txt` installs this branch's
 hardware libraries (pyserial, lgpio, smbus2).
