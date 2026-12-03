@@ -30,7 +30,7 @@ You are looking at the **`adaptive-control-software` branch**. The project so fa
 |---|---|
 | **Robot hardware** | Raspberry Pi 5 · 9 LX-16A bus servos (hip + knee on each of 4 legs, plus a head servo) · Hiwonder USB HID servo controller · MPU6050 (GY-521) IMU · HC-SR04 ultrasonic sensor |
 | **Physically tested so far** (on `main`) | Pi-to-servo control over USB HID, measured servo movement tests, servo ID setup |
-| **This branch** | Python 3.11+, standard library only (MuJoCo optional) · 295 automated tests · full control loop validated on simulated sensor input · the same loop walking a MuJoCo physics model (simulation only) |
+| **This branch** | Python 3.11+, standard library only (MuJoCo optional) · 300 automated tests · full control loop validated on simulated sensor input · the same loop walking a MuJoCo physics model (simulation only) |
 | **Not yet done** | Running this branch's adaptive control on the physical robot |
 
 ## Run it (no hardware needed)
@@ -51,7 +51,7 @@ Then, in the activated environment:
 
 ```bash
 pip install -r requirements.txt     # only pytest; the robot code needs no extra packages
-python -m pytest                    # 295 tests (38 need MuJoCo, see below)
+python -m pytest                    # 300 tests (39 need MuJoCo, see below)
 python tools/run_control_validation.py
 ```
 
@@ -123,7 +123,7 @@ servo bus. None of this branch's code has been run on the physical robot.
 - **Simulation-based validation:** `tools/run_control_validation.py`
 - **MuJoCo physics simulation:** the unchanged control loop walking a placeholder model
   on five test terrains, with a fixed vs adaptive comparison (simulation only)
-- **Automated tests:** 295 tests, no hardware needed. GitHub Actions
+- **Automated tests:** 300 tests, no hardware needed. GitHub Actions
   ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)) runs them on every push:
   the core tests on Python 3.11 and 3.12 without MuJoCo, then the full suite with
   MuJoCo plus a short run of the simulation scripts. CI tests software and
@@ -211,6 +211,8 @@ adds no hardware results and claims none.
 | `robodog/mujoco_sim/compare.py`, `scripts/compare_fixed_vs_adaptive.py` | Fixed vs adaptive gait on each terrain: results table and tilt plot |
 | `robodog/mujoco_sim/record.py`, `scripts/record_gif.py`, `scripts/view_live.py` | GIF recorder and real-time interactive viewer for the simulation |
 | `robodog/mujoco_sim/stability_breakdown.py`, `scripts/stability_breakdown.py` | Which stability metric drives the score on each terrain |
+| `robodog/control/step_log.py` | One CSV row per control step (sensors, decisions, stability shares, joint targets); stdlib, for the Pi too |
+| `robodog/mujoco_sim/walk_log.py`, `scripts/log_sim_walk.py` | Log a simulated walk to CSV, with the simulator's true tilt and position added |
 | `config/robot.toml` | Every tunable value (no magic numbers in code) |
 
 Hardware access sits behind small backend interfaces (`read_raw()`, `measure_echo_s()`,
@@ -320,14 +322,20 @@ is weighed and measured.
 
 ```bash
 pip install -r requirements-sim.txt               # mujoco, matplotlib, imageio
-python -m pytest                                  # includes the 38 MuJoCo tests
+python -m pytest                                  # includes the 39 MuJoCo tests
 python scripts/compare_fixed_vs_adaptive.py       # results table + docs/sim/fixed_vs_adaptive.png
 python scripts/record_gif.py --terrain ramp       # writes docs/sim/ramp.gif
 python scripts/view_live.py --terrain bumps       # interactive window, real-time pace
+python scripts/log_sim_walk.py --terrain ramp     # every control step -> data/runs/sim_ramp.csv
 ```
 
 Without MuJoCo installed, the MuJoCo tests are skipped and the rest of the code is
 unaffected; the Pi never needs it.
+
+`log_sim_walk.py` writes one CSV row per control step: what the robot measured and
+decided (the same columns `robodog/control/step_log.py` can log on the Pi) plus the
+simulator's true pitch, roll and position, columns prefixed `sim_` because the robot
+cannot know them. Runs go to `data/runs/`, which Git ignores.
 
 In the MuJoCo model the unchanged control loop trots the robot for 5 s without an
 emergency stop: worst body tilt about 7 deg, tilt estimate within about 4 deg of the

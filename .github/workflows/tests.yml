@@ -41,3 +41,4 @@ jobs:
           python scripts/compare_fixed_vs_adaptive.py --seconds 2 --out "$RUNNER_TEMP/sim"
           python scripts/record_gif.py --terrain bumps --seconds 1 --out "$RUNNER_TEMP/sim"
           python scripts/stability_breakdown.py --seconds 2
+          python scripts/log_sim_walk.py --terrain ramp --seconds 1 --out "$RUNNER_TEMP/sim"
