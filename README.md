@@ -136,15 +136,17 @@ servo bus. None of this branch's code has been run on the physical robot.
   validation pending
 - **LX-16A serial backend** (pyserial); suited to a serial link such as the BusLinker,
   not to the robot's HID controller; not yet run against servos
-- **IMU calibration routine:** works with any IMU backend; physical calibration needs
-  the MPU6050 driver listed below
+- **MPU6050 I2C driver** (`smbus2`): checks the chip ID, wakes the chip, sets the
+  ranges and low-pass filter, and reads accel + gyro in one burst; tested only
+  against a fake I2C bus, not yet run on the chip. Ranges and filter are placeholders
+- **IMU calibration routine:** works with any IMU backend, including the MPU6050
+  driver; physical calibration pending
 - **Configuration values:** every value in `config/robot.toml` marked `PLACEHOLDER`
   (dimensions, joint limits, servo IDs, PID gains, thresholds) is a starting value,
   not a measurement
 
 ### Not built or measured yet
 
-- MPU6050 driver for this branch's IMU interface
 - Servo backend connecting this branch to the existing USB HID controller code
 - Ultrasonic calibration against known distances
 - Tuning the complementary filter weight on real walking data
@@ -160,7 +162,7 @@ adds no hardware results and claims none.
 ## What's next
 
 1. **Integrate with the real robot:** an
-   HID servo backend behind the joint-safety layer, and an MPU6050 driver.
+   HID servo backend behind the joint-safety layer.
 2. **Sensor bring-up and calibration:** wire the MPU6050 and HC-SR04, calibrate the IMU
    on the robot, and measure ultrasonic accuracy at known distances.
 3. **Geometry:** measure the real leg dimensions and joint limits, and check the
@@ -192,6 +194,7 @@ adds no hardware results and claims none.
 | Module | Responsibility |
 |---|---|
 | `robodog/sensors/imu.py` | Timestamped raw accel/gyro, axis remapping, validation, complementary-filter pitch/roll |
+| `robodog/sensors/mpu6050.py` | MPU6050 I2C driver (`smbus2`): chip check, ranges, low-pass filter, burst read, unit conversion |
 | `robodog/sensors/ultrasonic.py` | Time-of-flight distance, timeouts, range checks, Pi 5 `lgpio` backend |
 | `robodog/servos/lx16a.py` | LX-16A servo-level serial protocol: move, stop, torque, read position/voltage/temperature |
 | `robodog/servos/joint.py` | Joint limits, all-or-nothing commands, speed limit, latched emergency stop |
@@ -217,7 +220,8 @@ adds no hardware results and claims none.
 
 Hardware access sits behind small backend interfaces (`read_raw()`, `measure_echo_s()`,
 a serial port object). The same control code runs against simulated backends now; the
-HID servo backend and MPU6050 driver will plug in at the same points.
+MPU6050 driver (`read_raw()`) already fits that interface, and the HID servo backend
+will plug in the same way.
 
 **Conventions.** Body frame: +x forward, +y left, +z up. Roll is rotation about +x
 (positive = left side up). Pitch is rotation about +y (positive = nose down, by the
@@ -425,7 +429,7 @@ the trot from tipping over, so it is left unchanged.
 | LX-16A bus servos ×9 | Hip + knee on each leg (IDs FL 1/2, FR 3/4, RL 5/6, RR 7/8), head 9 |
 | Hiwonder bus servo controller | USB HID device used on the robot; driver and tests on `main` |
 | Hiwonder BusLinker | USB-serial adapter, used for servo ID setup |
-| MPU6050 (GY-521) | I²C on GPIO2/3, 3.3 V; driver for this branch not yet written |
+| MPU6050 (GY-521) | I²C on GPIO2/3, 3.3 V; driver written (`robodog/sensors/mpu6050.py`), not yet run on the chip |
 | HC-SR04 | Trig on GPIO23; Echo on GPIO24 through a 1 kΩ / 2 kΩ divider (5 V → 3.3 V) |
 | Power | 2S LiPo for the servos; a 5 V UBEC for the Pi (see the power plan on `main`) |
 

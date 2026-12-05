@@ -24,9 +24,10 @@ walking range; the emergency stop fires long before it matters.
 The filter starts from the accelerometer tilt on the first valid reading and
 starts again from it after any failed reading, so it never builds on a gap.
 
-The project IMU is an MPU6050 (GY-521); its driver for this interface has not
-been written yet. Anything with a `read_raw()` method returning RawImuSample
-works as a backend, which is how the simulated IMU plugs in.
+The project IMU is an MPU6050 (GY-521); its driver is
+robodog/sensors/mpu6050.py (not yet run on the chip). Anything with a
+`read_raw()` method returning RawImuSample works as a backend, which is how
+the simulated and MuJoCo IMUs plug in too.
 """
 
 from __future__ import annotations

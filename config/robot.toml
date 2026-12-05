@@ -13,17 +13,24 @@
 #   pitch = rotation about +y, positive = nose down   (right-hand rule)
 
 [imu]
-# Project IMU: MPU6050 (GY-521) on I2C (GPIO2/3). Its driver for this
-# interface has not been written yet.
+# Project IMU: MPU6050 (GY-521) on I2C (GPIO2/3); driver settings in [mpu6050].
 # axis_map[i] = which signed sensor axis gives body axis x, y, z.
 # PLACEHOLDER until the physical mounting orientation is confirmed.
 axis_map = ["+x", "+y", "+z"]
-max_accel_ms2 = 156.9     # PLACEHOLDER: MPU6050's widest range (+/-16 g); the driver will set the range
+max_accel_ms2 = 156.9     # PLACEHOLDER: MPU6050's widest range (+/-16 g); [mpu6050] sets the range used
 max_gyro_dps = 2000.0     # PLACEHOLDER: MPU6050's widest range (+/-2000 deg/s)
 # Complementary filter: weight on the gyro when estimating pitch/roll (see
 # robodog/sensors/imu.py). 0.98 at 50 Hz pulls drift back over about 1 s.
 # PLACEHOLDER: tune once real walking data shows the jolt and drift sizes.
 complementary_alpha = 0.98
+
+[mpu6050]
+# MPU6050 driver (robodog/sensors/mpu6050.py). Not yet run on the real chip.
+i2c_bus = 1               # /dev/i2c-1: the Pi's GPIO2/3 header pins
+address = 0x68            # AD0 pin low (GY-521 default); 0x69 if AD0 is pulled high
+accel_range_g = 8         # PLACEHOLDER: +/-8 g, headroom for footstep jolts; check real peaks
+gyro_range_dps = 500      # PLACEHOLDER: +/-500 deg/s; check real walking rates
+dlpf_hz = 21              # PLACEHOLDER: low-pass below half the 50 Hz loop rate (25 Hz)
 
 [ultrasonic]
 # HC-SR04 (5 V). Its Echo reaches GPIO24 through a 1 kOhm / 2 kOhm divider,
